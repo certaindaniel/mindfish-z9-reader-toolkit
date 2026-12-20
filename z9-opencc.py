@@ -292,6 +292,10 @@ def _convert_epub(source: Path, destination: Path, opencc: str) -> tuple[int, in
     return text_files, converted_files
 
 
+def _is_converted_name(name: str) -> bool:
+    return PurePosixPath(name).stem.lower().endswith(".zh-tw")
+
+
 def _converted_name(name: str) -> str:
     path = PurePosixPath(name)
     return str(path.with_name(f"{path.stem}.zh-TW{path.suffix}"))
@@ -383,6 +387,8 @@ def _convert_device_path(device_path: str, adb: str, serial: str | None, opencc:
     suffix = remote_source.suffix.lower()
     if suffix not in {".epub", ".txt"}:
         raise ConversionError("目前只支援 EPUB 與 TXT。")
+    if _is_converted_name(remote_source.name):
+        raise ConversionError(f"來源已是 .zh-TW 繁體副本，略過：{remote_source}")
     remote_output = PurePosixPath(_converted_name(str(remote_source)))
     active_serial = _device_serial(adb, serial)
     output_check = _adb(adb, active_serial, "shell", f"test ! -e {shlex.quote(str(remote_output))}", check=False)
@@ -473,6 +479,8 @@ def _convert_local(source_arg: str, opencc: str) -> Path:
         raise ConversionError(f"找不到來源檔：{source}")
     if source.suffix.lower() not in {".epub", ".txt"}:
         raise ConversionError("目前只支援 EPUB 與 TXT。")
+    if _is_converted_name(source.name):
+        raise ConversionError(f"來源已是 .zh-TW 繁體副本，略過：{source}")
     destination = _local_converted_path(source)
     if destination.exists():
         raise ConversionError(f"輸出檔已存在，沒有覆寫：{destination}")
@@ -487,26 +495,48 @@ def _convert_local(source_arg: str, opencc: str) -> Path:
 
 def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="以 OpenCC s2twp 建立 EPUB／TXT 台灣繁體副本。")
-    source_group = parser.add_mutually_exclusive_group(required=True)
-    source_group.add_argument("--device", metavar="PATH", help="從已連線的 Android 裝置轉換指定路徑")
-    source_group.add_argument("source", nargs="?", help="轉換 Mac 上的 EPUB 或 TXT 檔案")
+    parser.add_argument(
+        "--device", metavar="PATH", nargs="+", help="從已連線的 Android 裝置轉換指定路徑；可一次列出多本"
+    )
+    parser.add_argument("sources", metavar="source", nargs="*", help="轉換 Mac 上的 EPUB 或 TXT 檔案；可一次列出多本")
     parser.add_argument("--serial", help="ADB 裝置序號；未指定時要求剛好連線一台")
     parser.add_argument("--adb", default=shutil.which("adb") or "adb", help="adb 執行檔路徑")
     parser.add_argument("--opencc", help="OpenCC 執行檔路徑；預設使用 PATH 中的 opencc")
     args = parser.parse_args(argv)
+    if bool(args.device) == bool(args.sources):
+        parser.error("請指定 Mac 上的來源檔，或使用 --device 指定裝置路徑（兩者擇一）。")
 
     try:
         opencc = _find_opencc(args.opencc)
-        if args.device:
-            output = _convert_device_path(args.device, args.adb, args.serial, opencc)
-        else:
-            output = _convert_local(args.source, opencc)
-        print(f"完成：{output}")
-        print("原書保留；繁體副本另存為 .zh-TW。")
-        return 0
     except ConversionError as exc:
         print(f"錯誤：{exc}", file=sys.stderr)
         return 2
+
+    targets = args.device or args.sources
+    failures: list[str] = []
+    successes = 0
+    for target in targets:
+        if len(targets) > 1:
+            print(f"轉換：{target}")
+        try:
+            if args.device:
+                output = _convert_device_path(target, args.adb, args.serial, opencc)
+            else:
+                output = _convert_local(target, opencc)
+        except ConversionError as exc:
+            print(f"錯誤：{exc}", file=sys.stderr)
+            failures.append(target)
+            continue
+        successes += 1
+        print(f"完成：{output}")
+
+    if successes:
+        print("原書保留；繁體副本另存為 .zh-TW。")
+    if len(targets) > 1:
+        print(f"共 {len(targets)} 本：成功 {successes} 本，失敗 {len(failures)} 本。")
+        for target in failures:
+            print(f"  未完成：{target}", file=sys.stderr)
+    return 2 if failures else 0
 
 
 if __name__ == "__main__":
