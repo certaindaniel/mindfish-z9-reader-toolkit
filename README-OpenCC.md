@@ -29,6 +29,12 @@ python3 z9-opencc.py "/path/to/book.txt"
 
 輸出會放在原檔旁，例如 `book.zh-TW.epub`。
 
+一次轉換多本時，直接列出所有檔案（或使用萬用字元）。某一本失敗時會繼續處理其餘書籍，最後列出成功與失敗的數量；只要有一本失敗，結束碼就是 2。已是 `.zh-TW` 副本的檔案會略過，不會產生 `.zh-TW.zh-TW` 檔：
+
+```sh
+python3 z9-opencc.py ~/Books/*.epub ~/Books/*.txt
+```
+
 ## 轉換已連線 Z9 上的書
 
 ```sh
@@ -36,7 +42,7 @@ python3 z9-opencc.py --device "/storage/emulated/0/Books/book.epub"
 python3 z9-opencc.py --device "/storage/emulated/0/Books/book.txt"
 ```
 
-若同時連著多台 Android 裝置，加入 `--serial DEVICE_SERIAL`。腳本會先拉回 Mac 轉換，再將副本傳回原目錄；回讀校驗碼相符後才改成正式檔名。
+`--device` 後面也可以列出多個裝置路徑，一次轉換多本。若同時連著多台 Android 裝置，加入 `--serial DEVICE_SERIAL`。腳本會先拉回 Mac 轉換，再將副本傳回原目錄；回讀校驗碼相符後才改成正式檔名。
 
 ## 範圍與限制
 
@@ -45,3 +51,11 @@ python3 z9-opencc.py --device "/storage/emulated/0/Books/book.txt"
 - TXT 支援 UTF-8，以及附 BOM 的 UTF-16／UTF-32。無法判定編碼時會停止，不猜測轉碼。
 - KOReader 外掛只支援 UTF-8 TXT 與標準單磁碟 EPUB ZIP；ZIP64、加密 EPUB、非 UTF-8 文字或超過裝置限制的書籍會停止轉換。
 - 有 DRM、加密或損毀的 EPUB 可能無法讀取；失敗時不會發布輸出副本。
+
+## 測試
+
+不需安裝 OpenCC，只用 Python 標準函式庫與內建的假 OpenCC 即可執行：
+
+```sh
+python3 -m unittest discover -s tests
+```
