@@ -2,6 +2,24 @@
 
 Tools and notes for adapting a Mindfish Z9 / Lamppa R9 e-reader for KOReader. This folder is organized as a standalone source package; the surrounding workspace is not part of the package.
 
+## 中文簡介
+
+給 Mindfish Z9／Lamppa R9 電子書閱讀器（Android 4.4.2、armeabi-v7a）搭配 KOReader 使用的工具包，主要內容：
+
+- **KOReader 簡轉繁外掛**：書內選單多一項「簡體轉台灣繁體」，離線用 OpenCC `s2twp` 把 EPUB／UTF-8 TXT 轉成台灣繁體副本；原書保留，也不會覆寫已存在的副本。
+- **芫荽（Iansui）字型**：一行指令透過 ADB 裝到 KOReader、系統 Fonts、多看（DuoKan）與 AlReader 的字型資料夾。
+- **Mac 端批次轉換**：`z9-opencc.py` 可一次轉換電腦上或透過 ADB 轉換裝置上的多本書。
+- **啟動器與韌體筆記**：讓 E-Ink Launcher 重開機後仍是主畫面的作法與研究紀錄。這屬於系統層修改，套用前請先逐台確認韌體。
+
+### 快速開始
+
+1. 閱讀器已安裝 KOReader，並開啟 USB 偵錯；用 USB 接上裝有 `adb` 的電腦。
+2. 取得本專案：按 GitHub 頁面上的 **Code → Download ZIP**，或用 `git clone`。
+3. 在專案資料夾執行 `bash install-opencc-koplugin.sh`，然後重新啟動 KOReader。
+4. 開啟一本 EPUB 或 TXT，從書內選單選 **簡體轉台灣繁體** → **將目前的 EPUB／TXT 轉成台灣繁體副本**，轉好的 `.zh-TW` 副本會放在原書旁。
+
+要安裝芫荽字型，執行 `bash install-fonts.sh`。同時連著多台 Android 裝置時，在指令前加上 `ANDROID_SERIAL=裝置序號`。Mac 端轉換的中文說明見 [`README-OpenCC.md`](README-OpenCC.md)，完整細節見下方英文說明。
+
 ## Project status
 
 The first setup was made on an R9/Z9 running Android 4.4.2 (API 19), `armeabi-v7a`, KOReader 2021.01.1, and Modificator E-Ink Launcher 0.1.8.3. A second unit with the same firmware build was then processed; its device-specific evidence and network-dependent verification are in [`docs/Current-Changes.md`](docs/Current-Changes.md). SarkBook 3.4.214 was the original launcher and has been removed from both units. Other units may have different firmware or permissions; inspect each device before applying system-level changes.
